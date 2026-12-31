@@ -1,0 +1,298 @@
+/* ============================================================
+   CHRISTMAS THEME — Liebefeld's  (swappable seasonal overlay)
+   Activates the inert .seasonal-snow host from index.html.
+   Remove the <link> to revert — the host stays display:none.
+
+   MOBILE-PERFORMANCE ARCHITECTURE:
+   - 4 TRUE PARALLAX DEPTHS: dust (55s) → far (40s) → mid (27s)
+     → near (18s). ~6x speed spread = real layered depth.
+   - ~2.5x denser than before: ~200 flakes visible on a phone,
+     ~770 on desktop, plus 5 out-of-focus bokeh flakes riding
+     the near layer for a cinematic feel.
+   - Snow tiles are pre-baked 2x retina PNGs embedded as data
+     URIs (~19KB total). Enabling the theme is a cheap bitmap
+     repeat — no gradient raster spike, no toggle hitch.
+   - Each layer runs ONE transform-only animation (fall + sway
+     baked into the same translate3d keyframes, seamless loop)
+     → fully GPU-composited, zero main-thread work per frame.
+   - Trees/presents SVG is static on a thin bottom strip.
+   - Everything fades in gently (0.7s) when toggled on.
+   ============================================================ */
+
+/* ---------- 1. TOKENS & GLOBAL TINTS ---------- */
+:root {
+    --xmas-red: #c0392b;
+    --xmas-red-deep: #96281b;
+    --xmas-green: #276749;
+    --xmas-green-bright: #2e7d4f;
+    --xmas-gold: #f2c14e;
+    --xmas-ice: #7ec8e3;
+    --bg-espresso: #101b14; /* deep pine — recolors quote scene + vignette automatically */
+}
+
+::selection { background: var(--xmas-red); color: #fff; }
+
+html { scrollbar-color: #a93226 var(--bg-cream); }
+::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #c0392b, #7e241b); }
+::-webkit-scrollbar-thumb:hover { background: var(--xmas-green-bright); }
+
+.intro-bg { background-color: #0b130e; }
+
+/* top nav: explicitly NO border, no shadow */
+.nav, .nav.scrolled { border-bottom: 0 !important; box-shadow: none !important; }
+
+/* ---------- 2. LAYERED SNOWFALL — 4 parallax depths, GPU-only ----------
+   Coprime tile sizes + irregular placement = no visible repeat.
+   Each layer: one linear transform animation (vertical fall +
+   gentle horizontal drift baked in, seamless loop) + a one-shot
+   fade when the theme is switched on. Pointer-transparent. */
+
+.seasonal-snow {
+    display: block;
+    position: fixed; inset: 0;
+    z-index: 96;
+    pointer-events: none;
+    overflow: hidden;
+    contain: strict;
+}
+.seasonal-snow i {
+    position: absolute;
+    left: -90px; right: -90px; bottom: 0;
+    display: block;
+    pointer-events: none;
+    background-repeat: repeat;
+    will-change: transform;
+    contain: strict;
+}
+
+/* depth 1 — dust: ultra-fine, faint, slowest (far behind) */
+.seasonal-snow i:nth-child(1) {
+    top: -263px; opacity: .17;
+    background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAfYAAAIOCAMAAAB9HN9nAAABgFBMVEX///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////+uy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+MqqbQ4AAAAgHRSTlMABAgMEBQYHCAkKC0xNTk9QUVJTVFVWV1hZWltcXV5fYKGio6SlpqeoqaqrrK2ur7CxsrO0tfb3+Pn6+/z9/v/AAQIDBAUGBwgJCgtMTU5PUFFSU1RVVldYWVpbXF1eX2ChoqOkpaanqKmqq6ytrq+wsbKztLX29/j5+vv8/f7/5ZsjjQAAATASURBVHja7d3BUtoAEIBhkUgkmg4BxIaOAkmQUQnDqNz7/k9VHqBe1HaI+/13Duw3yS4nzn4rYGdGgF3YhV3YhV3YhV3YhV3YhV3YhV3YhV3YhV3YhR37e42qu8SAorEn2+32zoCisV8e2SsDCveSv9tuRwYU76S7tNpd8sIu7MIu7MIu7MIu7MIu7MIu7MIu7MIu7NiFXdiFXdiFXdiFXdiFXdiFXdiFXdiF/dTLH55L7OF6aNs2xx6t5yN7gT1aZds+nGOPt9yLE1LH7pIXdmEXdmEXdmEXdmEXdmEXdmEXdmEXdmEXdmHHbgTYhV3YhV3YhV3YhV3YhV3YhV3YhV3YhV3Y9Z3ZexzjsV+s2ynIcOzTtl2DDMeetW0JMt5uv8g4uuSFPW6j+QR7uK7X6/UEe7QmR/Y59mgNj+wj7PHcJ9d2u7ALO3ZhF3ZhF3ZhF3ZhF3ZhF3ZhF3ZhF3ZhF3ZhF3bswi7swi7swi7swi7swi7swi7swi7swi7swi7swo5d2IVd2IVd2IVd2IVd2IVd2IVd2IVd2IVd2IVd2LELu7ALu7ALu7ALu7ALu7ALu7ALu7ALu7ALu7ALO3ZhF3ZhF3ZhF3ZhF3ZhF3ZhF3ZhF3ZhF3ZhF3Zhxy7swi7swi7swi7swi7swi7swi7swi7swi7swi7s2IVd2IVd2IVd2IVd2IVd2IVd2IVd2IX9I6XjDHu4krppMuzRypqmGWOPVu++qVPs8dyzxG4XdmEXdmEXdmEXdmEXdmEXdmEXdmE/tZLHlxvs4bp5fX3EHq7hy+sv7AHf8kO7XdiFXdiFXdiFXdiFXdiFXdiFHbuwC7uwC7uwC7uwC7uwd7csxR6veVWNsHewvCw+8axXVXWPvYMtlsvBhz+cHtnn2DtYuVycf/zTo/t5ir2DneeDqF/dSYdd2IVd2IVd2IVd2IVd2IVd2IVd2IVd2IVd2IUdu7ALu7ALu7ALu7ALu7ALu7ALu7ALu7ALu7ALu7BjF3Zh179uuCixx2t7OJRdYR/fDoB9TW+Hw6Ij7Le73QbY11S+bYcdYV/tdjuPe7iTbrzbrUwu3iWf/TA4P+CEXdiFXdiFXdiFXdiFXdiFXdiFXdixC7uwC7uwC7uwC7uwC7uwC7uwC7uwC7uwC7uwCzt2Ydep1h9ij9dwvVn1sUfr52azKbBHa3pkz7HHe9xXU7td2IVd2IVd2LELu7ALu7ALu7ALu7AL+3+s799JA7IPFssCdjj2fLksYYdj75eLHLaTDruwC7uwC7uw61uxp+MrAwrH3ltUVWpC0diTqqo87vFe8uPFzICcdMIu7MIu7MIu7MIu7MIu7MIu7PprxVPdxx6up/1+hj1c9X5fYA9Xf1bY7cKOXdiFXdiFXdiFXdiFXdiFXdiFXdiFXdiFXdiFXdixC7uwC7uwC7uwC7uwC7uwC7uwC/vnyuezhHk09rRpmjnzaOz5kb1iHo09qZrGf5zF2+3pZITcJY9d2IVd2IVd2IVd2IVd2IVd2IVd2IVd2IVd2IVd2LELu7ALu7ALu7ALu7ALu7ALu06Y/erSDOOx39b1lSGGY1/V9cQQw7FP6pW3fMDdnvTM0CUv7MIu7MIu7MIu7MIu7MIu7HqnP4FvwfEk00JXAAAAAElFTkSuQmCC");
+    background-size: 251px 263px;
+    animation: xfall-dust 55s linear infinite, xmas-in 0.7s ease-out;
+}
+
+/* depth 2 — far: small, faint, slow */
+.seasonal-snow i:nth-child(2) {
+    top: -317px; opacity: .24;
+    background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAkoAAAJ6CAMAAADgh50GAAABgFBMVEX///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////+uy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+MqqbQ4AAAAgHRSTlMABAgMEBQYHCAkKC0xNTk9QUVJTVFVWV1hZWltcXV5fYKGio6SlpqeoqaqrrK2ur7CxsrO0tfb3+Pn6+/z9/v/AAQIDBAUGBwgJCgtMTU5PUFFSU1RVVldYWVpbXF1eX2ChoqOkpaanqKmqq6ytrq+wsbKztLX29/j5+vv8/f7/5ZsjjQAAAbLSURBVHja7d1NTxtXFIBhQ4ztAPEH1LHLuDjIIzMm/igmY7PM//9VvdNFpS6QSM5VU5LnWRsW57zMnRkkaH2FLFpGgJSQElICKSElpISUQEpICSmBlJASUkJKICWkhJSQEkgJKSElkBJSQkpICaSElJASUgIpISWkBFJ6e0YjKZFBZ304rDtSIuzTIfkkJcKqJqVKSoTNmpRmUiKuPBxKt91kufHufJUSvxgpISWkhJRASkgJKSElkBJSQkogJaSElJASSAkpISWkBFJCSkgJpISUkBJSAikhJaSElEBKSAkpwc+RUufU0qSUwenq+bmwNSnFzZ+Tc2uTUtiqSenK2qQUVjQpdaxNShlOuKeNi5KUkBJICSkhJaQEUkJKSAmkhJSQElICKSElpISUQEpICSmBlJASUkJKICWkhJRASkgJKSElkBJSQkpICaSElJASSAkpISV+iPOPfSmRQX+3232UEnG3KaVKSsTdpJQWUiLu3WJXnUuJLDF5gsPLAKQEUkJKSAmkhJSQElICKSElpISUQEpICSmBlJASUkJKICWkhJRASkgJKSElkNI/JmXhh0dKGRR1XZeWLqW4bUqpbtu6lF70rt991edWqaQnJ5yUXnT+ebO5es0HB091PbF0Kb3oj81ms3zVJ9uDrp1LKUdKSCnPAYeUMt12IyWkhJRASkgJKYGUkBJSQkogJaSElJASSAkpISWQElJCSkgJpISUkBJSAikhJaQEUkJK/Ht1LSmRw3i5HEuJuOEyGUqJsGmT0lRKhF03KV1LifjiZsvlrCUlMuj1PMHxc14nv+urbr9sh2ZHPKVhXddbsyOe0jil9MXsiKfU3tb1rdmR4V6pPXarhCc4pISUkBJICSkhJaQEUkJKSAmkhJSQElICKSElpARSQkpICSmBlJASUkJKICWkhJRASkgJKSElkBJSQkpICaSElJASSAkpISWkBFJCSkgJKYGUkBJSAikhJaSElEBKSAkpgZSQElJCSiAlpISUkBJICSkhJZASUkJKSAmkhJSQElICKSElpARSQkpICSmBlJASUgIpISWkhJRASkgJKSElkBJSQkogJaSElJAS/PcptbqGKqUcrveHzYWxSin+7faHw6EyVimFdVNJh72xSiluk1IqjVVKcRfVvmwbq5RASkgJKYGUkBJSQkogJaSElJASSAkpISWQElJCSkgJpISUkBJICSkhJaQEUkJKSAkpgZSQElICKSElpISUQEpICSkhJZASUkJKICWkhJSQEnxzSr2OYZAhpc7d/f3ENIindHOf+KfuxFO6a1IaGQfhlCZNSj3jIJzSyc196aJElie4E7MgT0ogJaSElEBKSAkpISWQElJCSkgJpISUkBJICSkhJaQEUkJKSAmkhJSQElICKSElpISUQEpICSmBlJASUkJKICWkhJSQEkgJKSElkBJSQkpICaSElJASSAkpISWkBFJCSkgJKYGUkBJSAikhJaSElEBKSAkpISWQ0q9j9PAwkhJx7fp4rNtSIuzymFxKibjd8bhzwJFBbz7vSQlPcCAlpISUkBJICSkhJZASUkJKSAmkhJSQElICKSElpARSQkpICSmBlJASUgIpISWk9H9wau9SymFQru7ObV5KYd1VUtq8lMKumpRWLktSip9vf6fUtXophd2lkm5sXkoZnt/GN1cWLyWkhJQyny6T4tLUpZRBUVVVx9ilFFemlFyWpJTBpKpKvwKTUg7D35xvUgIpISWkhJRASkgJKYGUkBJSQkogJaSElJASSAkpISWQElJCSm/f+/EHQ5BSBh/2+/3YGKQUd5tSqoxBSnG/p5QWxiCluJPFvnpvDFLKEpMRvL2UTvsX1iKlDC4ettu5vUgpbrFNRhYjpbCHJqWpxUgpbN6k1LcYKYWdLVyUpJQrJn9gUEpICaSElJASSAkpISWkBFJCSkgJpISUkBJSAikhJb7V6K6cnkqJsP4yKaREWNGktDyTElLCAWf4brulhJcBSAmkhJSQElICKSElpARSQkpICSmBlN7aQrpSIofB9nHVlRJxq8fHx7mUiNumlEopEVeklK6lRAbXxcBtN14GgJSQElLK7uzS/3+TUg6D9brq2YOU4hbr9bqwBylJCQccbruRElICKSElpISUQEpICSmBlJASUkJKICWkhJSQEkgJKSElkBJSQkpICaSElJASSAkpISWkBFJCSkgJKYGUkBJSAinxw1LqDduGRYaUpsdjPTQtwim16uPx+Nm0CKfUTiUd/zQt4gfcMqU0My3iKbVmy6lh4WUAUkJKSAmkhJSQEkgJKSElpARSQkpICSlByF+mQqiP9zFn8wAAAABJRU5ErkJggg==");
+    background-size: 293px 317px;
+    animation: xfall-far 40s linear infinite, xmas-in 0.7s ease-out;
+}
+
+/* depth 3 — mid: medium flakes with icy halo */
+.seasonal-snow i:nth-child(3) {
+    top: -389px; opacity: .32;
+    background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA14AAAMKCAMAAACiGWUhAAABgFBMVEX///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////+uy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+MqqbQ4AAAAgHRSTlMABAgMEBQYHCAkKC0xNTk9QUVJTVFVWV1hZWltcXV5fYKGio6SlpqeoqaqrrK2ur7CxsrO0tfb3+Pn6+/z9/v/AAQIDBAUGBwgJCgtMTU5PUFFSU1RVVldYWVpbXF1eX2ChoqOkpaanqKmqq6ytrq+wsbKztLX29/j5+vv8/f7/5ZsjjQAAAusSURBVHja7d3bdqPGFkBRc78V6JPw/39VQCBZyUNOTryr0zJzjtH2a2vDMlBI4uMTyOTDCEBeIC9AXiAvkBcgL5AXyAuQF8gL5AXIC+QF8gLkBfICeQHyAnmBvAB5gbxAXoC8QF4gL0BeIC9AXiAvkBcgL5AXyAuQF8gL5AXIC+QF8gLkBfICeQHyAnmBvAB5gbxAXoC8QF4gL0BeIC+QFyAvkBcgL5AXyAuQF8gL5AXIC+QF8gLkBfICeQHyAnmBvAB5gbxAXoC8QF4gL0BeIC+QFyAvkBfIC5AXyAuQF8gL5AXIC+QF8gLkBfICeQHyAnmBvAB5gbxAXoC8QF4gL0BeIC+QFyAvkBfIC5AXyAvkBcgL5AXIC+QF8gLkBfICeQHyAnmBvAB5gbxAXoC8QF4gL0BeIC+QFyAvkBfIC5AXyAvkBcgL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");
+    background-size: 431px 389px;
+    animation: xfall-mid 27s linear infinite, xmas-in 0.7s ease-out;
+}
+
+/* depth 4 — near: big soft flakes + out-of-focus bokeh, fastest */
+.seasonal-snow i:nth-child(4) {
+    top: -521px; opacity: .4;
+    background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABJYAAAQSCAMAAADKaICPAAABgFBMVEX///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////+uy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+Ouy+MqqbQ4AAAAgHRSTlMABAgMEBQYHCAkKC0xNTk9QUVJTVFVWV1hZWltcXV5fYKGio6SlpqeoqaqrrK2ur7CxsrO0tfb3+Pn6+/z9/v/AAQIDBAUGBwgJCgtMTU5PUFFSU1RVVldYWVpbXF1eX2ChoqOkpaanqKmqq6ytrq+wsbKztLX29/j5+vv8/f7/5ZsjjQAABcJSURBVHja7d1pcuM2AoBRc19FSn0h5/6nGi5aqKXTk2pbgKX3qmbizI9JGqQ+AxRIfvwDEJUPQwDIEoAsAbIEIEuALAHIEiBLALIEyBKALAHIEiBLALIEyBKALAGyBCBLgCwByBKALAGyBCBLgCwByBIgSwCyBMgSgCwByBIgSwCyBMgSgCwBsgQgS4AsAcgSgCwBsgQgS4AsAcgSIEsAsgTIEoAsAcgSIEsAsgTIEoAsAbIEIEuALAHIEoAsAbIEIEuALAHIEiBLALIEyBKALAHIEiBLALIEyBKALAGyBCBLgCwByBKALAGyBCBLgCwByBIgSwCyBMgSgCwBP0WSfFc+ZAn479Ky7Xd9UyayBESh6A+/ZvsulyUgAuXw62RXyBIQXH6p0q9ffSpLQGjtnKPP2fxDLUtA6MnSeKrS0qX+yy97yxLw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");
+    background-size: 587px 521px;
+    animation: xfall-near 18s linear infinite, xmas-in 0.7s ease-out;
+}
+
+/* one-shot gentle fade when the theme is toggled on
+   (implicit "to" = each layer's own opacity) */
+@keyframes xmas-in { from { opacity: 0; } }
+
+/* fall + sway baked into a single transform track per layer.
+   x returns to its start value exactly when y advances one
+   tile height → perfectly seamless infinite loop, and the
+   whole thing runs on the compositor (no main-thread work). */
+@keyframes xfall-dust {
+    0%    { transform: translate3d(0, 0, 0); }
+    12.5% { transform: translate3d(14px, 32.88px, 0); }
+    25%   { transform: translate3d(0, 65.75px, 0); }
+    37.5% { transform: translate3d(-14px, 98.62px, 0); }
+    50%   { transform: translate3d(0, 131.5px, 0); }
+    62.5% { transform: translate3d(14px, 164.38px, 0); }
+    75%   { transform: translate3d(0, 197.25px, 0); }
+    87.5% { transform: translate3d(-14px, 230.12px, 0); }
+    100%  { transform: translate3d(0, 263px, 0); }
+}
+@keyframes xfall-far {
+    0%    { transform: translate3d(24px, 0, 0); }
+    12.5% { transform: translate3d(0, 39.62px, 0); }
+    25%   { transform: translate3d(-24px, 79.25px, 0); }
+    37.5% { transform: translate3d(0, 118.88px, 0); }
+    50%   { transform: translate3d(24px, 158.5px, 0); }
+    62.5% { transform: translate3d(0, 198.12px, 0); }
+    75%   { transform: translate3d(-24px, 237.75px, 0); }
+    87.5% { transform: translate3d(0, 277.38px, 0); }
+    100%  { transform: translate3d(24px, 317px, 0); }
+}
+@keyframes xfall-mid {
+    0%    { transform: translate3d(0, 0, 0); }
+    12.5% { transform: translate3d(36px, 48.62px, 0); }
+    25%   { transform: translate3d(0, 97.25px, 0); }
+    37.5% { transform: translate3d(-36px, 145.88px, 0); }
+    50%   { transform: translate3d(0, 194.5px, 0); }
+    62.5% { transform: translate3d(36px, 243.12px, 0); }
+    75%   { transform: translate3d(0, 291.75px, 0); }
+    87.5% { transform: translate3d(-36px, 340.38px, 0); }
+    100%  { transform: translate3d(0, 389px, 0); }
+}
+@keyframes xfall-near {
+    0%    { transform: translate3d(0, 0, 0); }
+    12.5% { transform: translate3d(-36.77px, 65.12px, 0); }
+    25%   { transform: translate3d(-52px, 130.25px, 0); }
+    37.5% { transform: translate3d(-36.77px, 195.38px, 0); }
+    50%   { transform: translate3d(0, 260.5px, 0); }
+    62.5% { transform: translate3d(36.77px, 325.62px, 0); }
+    75%   { transform: translate3d(52px, 390.75px, 0); }
+    87.5% { transform: translate3d(36.77px, 455.88px, 0); }
+    100%  { transform: translate3d(0, 521px, 0); }
+}
+
+/* ---------- 3. SANTA HAT — top-left nav logo only ----------
+   The cone tapers gently toward the tip and ends in a SMALL
+   ROUNDED nub (not a needle point, not a blunt flat cut). The
+   pom-pom is sized to cradle that soft end, so the hat reads
+   naturally tapered without looking spiky. Base seated inside
+   the fur rim; rim drawn last so there is no gap. */
+.nav-logo { position: relative; }
+.nav-logo::after {
+    content: '';
+    position: absolute;
+    top: -0.34em; right: -0.5em;
+    width: 0.8em; height: 0.62em;
+    transform: rotate(14deg);
+    pointer-events: none;
+    animation: xmas-in 0.5s ease-out;
+    background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 52'><path d='M9 42 C10 26 17 12 29 8 C38 4.8 46.5 6.2 51.5 10.5 C54.3 12.9 56 15.8 56.8 18.2 C57.6 19 57.4 20 56.2 20.4 C54.8 18.6 53.2 17.2 51.2 17 C48 16.8 45 18.6 43.2 21.8 C44.2 28 45 35.5 45.5 42 Z' fill='%23c0392b'/><path d='M29 8 C38 4.8 46.5 6.2 51.5 10.5 C54.3 12.9 56 15.8 56.8 18.2 C57.6 19 57.4 20 56.2 20.4 C54.8 18.6 53.2 17.2 51.2 17 C48 16.8 45 18.6 43.2 21.8 C41 16.5 35.8 11 29 8 Z' fill='%23a93226'/><circle cx='56.6' cy='19.4' r='5.2' fill='%23ffffff' stroke='%23e3e8ec' stroke-width='1'/><rect x='5' y='36' width='46' height='13' rx='6.5' fill='%23ffffff' stroke='%23e3e8ec' stroke-width='1'/></svg>") center / contain no-repeat;
+}
+
+/* ---------- 4. BOTTOM-RIGHT — two small trees + presents, sculpted thin snow ----------
+   Static SVG (no internal animation → rasterized once, never
+   repainted) on a THIN bottom strip instead of a full-viewport
+   layer. Same art: two trees of different heights, two wrapped
+   gifts, rolling snow bank with a soft blue under-layer.
+   Pointer-transparent throughout. */
+body::after {
+    content: '';
+    position: fixed; left: 0; right: 0; bottom: 0;
+    height: 112px;
+    z-index: 98;
+    pointer-events: none;
+    contain: strict;
+    animation: xmas-in 0.7s ease-out;
+    background-image:
+        url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 190 150'><ellipse cx='100' cy='143' rx='92' ry='7' fill='%23dce8f0' opacity='.7'/><ellipse cx='97' cy='140' rx='82' ry='5.5' fill='%23ffffff'/><rect x='47' y='124' width='9' height='15' rx='2' fill='%236b4a2f'/><path d='M22 128 L52 86 L82 128 Z' fill='%23256b45'/><path d='M28 106 L52 70 L76 106 Z' fill='%232f8a55'/><path d='M52 70 L60 81 Q52 78 44 81 Z' fill='%23ffffff' opacity='.9'/><ellipse cx='34' cy='126' rx='6' ry='2.2' fill='%23ffffff' opacity='.85'/><ellipse cx='70' cy='126' rx='5.5' ry='2' fill='%23ffffff' opacity='.85'/><circle cx='52' cy='67' r='4.5' fill='%23f2c14e' opacity='.3'/><circle cx='52' cy='67' r='2.6' fill='%23f2c14e'/><circle cx='40' cy='118' r='2.8' fill='%23f2c14e'/><circle cx='62' cy='120' r='2.8' fill='%23c0392b'/><circle cx='52' cy='96' r='2.5' fill='%23e8eef2'/><circle cx='45' cy='124' r='1.5' fill='%23ffd97a'/><rect x='122' y='118' width='12' height='22' rx='3' fill='%236b4a2f'/><path d='M88 124 L128 66 L168 124 Z' fill='%231e5c3a'/><path d='M95 96 L128 46 L161 96 Z' fill='%2327754a'/><path d='M101 70 L128 28 L155 70 Z' fill='%232f8a55'/><path d='M128 28 L138 42 Q128 38 118 42 Z' fill='%23ffffff' opacity='.95'/><ellipse cx='106' cy='94' rx='8' ry='2.5' fill='%23ffffff' opacity='.9'/><ellipse cx='150' cy='94' rx='7' ry='2.3' fill='%23ffffff' opacity='.85'/><ellipse cx='99' cy='122' rx='9' ry='2.8' fill='%23ffffff' opacity='.9'/><ellipse cx='157' cy='122' rx='8' ry='2.5' fill='%23ffffff' opacity='.85'/><circle cx='128' cy='17' r='8' fill='%23f2c14e' opacity='.3'/><path d='M128 7 L131.2 14.8 L139.4 15.3 L133 20.8 L135.3 29 L128 24.4 L120.7 29 L123 20.8 L116.6 15.3 L124.8 14.8 Z' fill='%23f2c14e'/><circle cx='108' cy='114' r='3.8' fill='%23c0392b'/><circle cx='131' cy='107' r='3.4' fill='%23f2c14e'/><circle cx='150' cy='116' r='3.8' fill='%23c0392b'/><circle cx='114' cy='86' r='3.1' fill='%23e8eef2'/><circle cx='140' cy='88' r='3.1' fill='%23c0392b'/><circle cx='128' cy='60' r='2.9' fill='%23f2c14e'/><circle cx='100' cy='120' r='1.8' fill='%23ffd97a'/><circle cx='156' cy='118' r='1.8' fill='%23ffd97a'/><circle cx='128' cy='94' r='1.8' fill='%23ffd97a'/><circle cx='119' cy='72' r='1.6' fill='%23ffd97a'/><rect x='76' y='124' width='22' height='16' rx='2' fill='%23c0392b'/><rect x='73' y='120' width='28' height='6' rx='2' fill='%23a93226'/><rect x='85' y='120' width='4' height='20' fill='%23f2c14e'/><circle cx='82' cy='117' r='2.3' fill='%23f2c14e'/><circle cx='92' cy='117' r='2.3' fill='%23f2c14e'/><circle cx='87' cy='118' r='1.3' fill='%23d9a53f'/><rect x='150' y='128' width='22' height='14' rx='2' fill='%23d9b478'/><rect x='147' y='124' width='28' height='5.5' rx='2' fill='%23c9a468'/><rect x='159' y='124' width='3.5' height='18' fill='%23c0392b'/><circle cx='156' cy='121' r='2.1' fill='%23c0392b'/><circle cx='165' cy='121' r='2.1' fill='%23c0392b'/><circle cx='160.5' cy='122' r='1.2' fill='%2396281b'/></svg>"),
+        url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 24' preserveAspectRatio='none'><path d='M0 14 C50 14 80 6 120 6 C160 6 180 14 220 14 C260 14 285 4 330 4 C375 4 400 13 440 13 C480 13 500 8 540 8 C580 8 600 15 650 15 C700 15 720 5 770 5 C820 5 840 12 890 12 C930 12 950 3 1000 3 C1050 3 1070 13 1120 13 C1160 13 1180 7 1230 7 C1280 7 1300 14 1350 14 C1390 14 1410 9 1440 9 L1440 24 L0 24 Z' fill='%23dce8f0' opacity='.5'/><path d='M0 17 C40 17 70 9 110 9 C150 9 170 17 210 17 C250 17 270 6 320 6 C370 6 390 16 430 16 C470 16 490 11 530 11 C570 11 590 18 640 18 C690 18 710 8 760 8 C810 8 830 15 880 15 C920 15 940 5 990 5 C1040 5 1060 16 1110 16 C1150 16 1170 10 1220 10 C1270 10 1290 17 1340 17 C1380 17 1400 12 1440 12 L1440 24 L0 24 Z' fill='%23ffffff' opacity='.92'/><g fill='%23ffffff' opacity='.7'><circle cx='320' cy='3' r='1.2'/><circle cx='760' cy='5' r='1.1'/><circle cx='990' cy='2' r='1.2'/></g></svg>");
+    background-position:
+        right -10px bottom -5px,
+        left bottom;
+    background-size:
+        auto 104px,
+        100% 16px;
+    background-repeat: no-repeat, no-repeat;
+}
+
+/* breathing room only (no content change) so the corner cluster never
+   sits on top of the footer's back-to-top button or copyright line */
+.footer-inner { padding-bottom: calc(3rem + 56px); }
+
+/* lift the animated quote progress bar just above the snow bank
+   so the candy-cane animation stays fully visible */
+.quote-bar { bottom: 16px; }
+
+/* ---------- 5. HERO — winter night ---------- */
+.hero-overlay { background-color: rgba(13, 22, 17, 0.52); }
+.hero-brand-row .hero-rule {
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent-gold-bright), transparent);
+}
+.hero-halal img { filter: drop-shadow(0 0 8px rgba(242, 193, 78, 0.4)); }
+
+/* ---------- 6. SNOWFLAKE TICKS ON SECTION HEADINGS ---------- */
+.heading-section::after,
+.packages-header h2::after,
+.artisans-heading::after {
+    content: '\2744\FE0E';
+    margin-left: 0.55em;
+    font-size: 0.8em;
+    color: var(--xmas-red);
+    opacity: 0.75;
+}
+
+/* ---------- 7. GALLERY — animated strip keeps its candy-cane edges ---------- */
+.gallery {
+    position: relative;
+    background-color: #f7f2e9;
+}
+.gallery::before, .gallery::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0;
+    height: 6px;
+    background: repeating-linear-gradient(-45deg, var(--xmas-red) 0 12px, #ffffff 12px 24px);
+}
+.gallery::before { top: 0; }
+.gallery::after  { bottom: 0; }
+
+/* ---------- 8. SUBTLE ACCENTS — no card or photo borders touched ---------- */
+.pkg-badge { background: var(--xmas-red); }
+.pkg-dot.active { background: var(--xmas-red); }
+.pkg-nav:hover { background: var(--xmas-red); border-color: var(--xmas-red); }
+
+.variant-tab.active { text-decoration-color: var(--xmas-red); }
+
+.btn-dark:hover { background-color: var(--xmas-red); border-color: var(--xmas-red); color: #fff; }
+.btn-hero:hover { background-color: var(--xmas-red); border-color: var(--xmas-red); color: #fff; }
+.btn-nav:hover { background-color: var(--xmas-red); border-color: var(--xmas-red); color: #fff; }
+.nav.scrolled .btn-nav:hover { background-color: var(--xmas-red); border-color: var(--xmas-red); color: #fff; }
+.nav.scrolled.nav-on-dark:not(.menu-open) .btn-nav:hover { background-color: var(--xmas-red); border-color: var(--xmas-red); color: #fff; }
+
+.social-icon-btn:hover { background-color: var(--xmas-red); border-color: var(--xmas-red); color: #fff; }
+
+/* ---------- 9. QUOTE SCENE — pine night, alternating ring colors ---------- */
+.ring { border-color: rgba(242, 193, 78, 0.35); }
+.ring:nth-child(even) { border-color: rgba(64, 145, 108, 0.35); }
+.quote-bar i {
+    background: repeating-linear-gradient(-45deg, var(--xmas-red) 0 8px, #ffffff 8px 16px);
+}
+
+/* ---------- 10. FOOTER ---------- */
+.footer { border-top: 3px solid var(--xmas-green-bright); }
+.footer-arrow:hover { background: var(--xmas-red); border-color: var(--xmas-red); }
+
+/* ---------- 11. RESPONSIVE ---------- */
+@media (max-width: 900px) {
+    /* all four depths keep falling on mobile — only the sideways
+       drift overhang is trimmed so nothing wastes pixels */
+    .seasonal-snow i { left: -70px; right: -70px; }
+    body::after {
+        height: 92px;
+        background-position: right -8px bottom -4px, left bottom;
+        background-size: auto 78px, 100% 11px;
+    }
+    .footer-inner { padding-bottom: calc(1.5rem + 52px); }
+    .quote-bar { bottom: 11px; }
+}
+
+@media (max-width: 480px) {
+    body::after {
+        height: 82px;
+        background-size: auto 68px, 100% 10px;
+    }
+    .footer-inner { padding-bottom: calc(1.5rem + 44px); }
+    .quote-bar { bottom: 10px; }
+}
+
+/* ---------- 12. REDUCED MOTION ---------- */
+@media (prefers-reduced-motion: reduce) {
+    .seasonal-snow i,
+    body::after, .nav-logo::after {
+        animation: none;
+    }
+    .seasonal-snow i:nth-child(1) { opacity: .08; }
+    .seasonal-snow i:nth-child(2) { opacity: .12; }
+    .seasonal-snow i:nth-child(3) { opacity: .16; }
+    .seasonal-snow i:nth-child(4) { opacity: .2; }
+}
